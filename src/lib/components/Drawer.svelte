@@ -14,11 +14,17 @@
 		snapPoints = [],
 		activeSnapPoint = $bindable(null),
 		isOpen = $bindable(false),
+		transition = undefined,
 		children,
 		...restProps
 	}: DrawerRootProps & { class?: string } = $props();
 
 	const rootState = setDrawerRootState();
+
+	const _transition = $derived({
+		duration: transition?.duration ?? 400,
+		easing: transition?.easing ?? 'cubic-bezier(0.32, 0.72, 0, 1)',
+	});
 
 	$effect.pre(() => {
 		rootState.props = {
@@ -27,6 +33,7 @@
 			snapPoints: snapPoints.sort((a, b) => toPixels(a, 0) - toPixels(b, 0)),
 			activeSnapPoint,
 			isOpen,
+			transition: _transition,
 		};
 	});
 
@@ -146,7 +153,7 @@
 			handlePointerAndKeyboardDragEnd();
 			rootState.content?.removeEventListener('transitionend', handleTransitionEnd);
 			transitionTimeoutId = null;
-		}, 400 + 100);
+		}, _transition.duration + 100);
 	}
 
 	async function handlePointerAndKeyboardDragEnd() {
@@ -157,7 +164,15 @@
 	}
 </script>
 
-<div class={classes} data-drag-state={rootState.dragState} onpointerdown={handlePointerDown}>
+<div
+	class={classes}
+	style:--sdd-transition-duration={typeof _transition?.duration === 'number'
+		? `${_transition.duration}ms`
+		: undefined}
+	style:--sdd-transition-easing={_transition?.easing}
+	data-drag-state={rootState.dragState}
+	onpointerdown={handlePointerDown}
+>
 	{@render children?.()}
 </div>
 

@@ -75,12 +75,6 @@
 		void rootState.props.isOpen;
 		return untrack(() => getStyleTransform());
 	});
-
-	const styleTransition = $derived(
-		!rootState.dragState.startsWith('drag')
-			? `transform 400ms cubic-bezier(0.32, 0.72, 0, 1)`
-			: 'none'
-	);
 </script>
 
 <div
@@ -88,7 +82,6 @@
 	class={classes}
 	style:max-height="calc(100% - {toCSSLength(rootState.props.range?.end ?? RANGE_START_DEFAULT)})"
 	style:transform={styleTransform}
-	style:transition={styleTransition}
 	data-drag-state={rootState.dragState}
 >
 	{@render children?.()}
@@ -114,6 +107,14 @@
 		&[data-drag-state*='drag'],
 		&[data-drag-state*='drag'] :global(.sdd-content-handle) {
 			cursor: grabbing;
+		}
+
+		@media (prefers-reduced-motion: no-preference) {
+			&[data-drag-state='idle'],
+			&[data-drag-state='snapping'] {
+				transition: transform var(--sdd-transition-duration, 400ms)
+					var(--sdd-transition-easing, cubic-bezier(0.32, 0.72, 0, 1));
+			}
 		}
 	}
 </style>

@@ -6,6 +6,21 @@ export interface DrawerRootProps {
 	snapPoints?: (string | number)[];
 	activeSnapPoint?: { index: number; value: string | number } | null;
 	isOpen?: boolean;
+	/** Controls the slide animation played when the drawer sits on a range or a snap point. Omitted fields fall back to their defaults. */
+	transition?: {
+		/** Time the drawer takes to slide to the target point (in milliseconds). Assign it a value of `0` to disable the animation and jump instantly. Default: `400`. */
+		duration?: number;
+		/** Rate at which the drawer’s translation progresses over the duration. Accepts any value valid for the CSS `transition-timing-function` property. Default: `cubic-bezier(0.32, 0.72, 0, 1)`. */
+		easing?:
+			| 'ease'
+			| 'ease-in'
+			| 'ease-out'
+			| 'ease-in-out'
+			| 'linear'
+			| 'step-start'
+			| 'step-end'
+			| string;
+	};
 	children?: Snippet;
 }
 
