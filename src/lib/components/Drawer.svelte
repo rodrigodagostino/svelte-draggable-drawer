@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import {
 		RANGE_END_DEFAULT,
 		RANGE_START_DEFAULT,
@@ -27,6 +28,11 @@
 	});
 
 	$effect.pre(() => {
+		const wasOpen = untrack(() => rootState.props.isOpen);
+		const isIdle = untrack(() => rootState.dragState === 'idle');
+		// Snap to the target point when `isOpen` is toggled from outside (e.g. by an external button).
+		if (isIdle && wasOpen !== undefined && wasOpen !== isOpen) rootState.dragState = 'snapping';
+
 		rootState.props = {
 			ref,
 			range,
@@ -42,13 +48,22 @@
 		isOpen = rootState.props.isOpen || false;
 	});
 
+	// Ensure the snapping completes even if `transitionend` doesn’t fire (e.g. reduced motion,
+	// a `0` duration, or no change in position). Interrupting the snapping clears the timeout.
+	$effect(() => {
+		if (rootState.dragState !== 'snapping') return;
+		// Restart when toggled again mid-snap.
+		void rootState.props.isOpen;
+		const timeoutId = setTimeout(handleSnapEnd, _transition.duration + 100);
+
+		return () => clearTimeout(timeoutId);
+	});
+
 	const classes = $derived(['sdd-root', restProps.class]);
 	let pointerId: PointerEvent['pointerId'] | null = null;
 
 	const START_THRESHOLD = 2 / 5;
 	const END_THRESHOLD = 2 / 5;
-
-	let transitionTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
 	function handlePointerDown(e: PointerEvent) {
 		if (!rootState.content) return;
@@ -135,29 +150,13 @@
 		if (!rootState.pointerOrigin || !rootState.content) return;
 
 		rootState.dragState = 'snapping';
-
-		function handleTransitionEnd({ propertyName }: TransitionEvent) {
-			if (propertyName === 'transform') {
-				handlePointerAndKeyboardDragEnd();
-				rootState.content?.removeEventListener('transitionend', handleTransitionEnd);
-				if (transitionTimeoutId) {
-					clearTimeout(transitionTimeoutId);
-					transitionTimeoutId = null;
-				}
-			}
-		}
-
-		rootState.content?.addEventListener('transitionend', handleTransitionEnd);
-		// Ensure the drag operation completes even if `transitionend` doesn’t fire.
-		transitionTimeoutId = setTimeout(() => {
-			handlePointerAndKeyboardDragEnd();
-			rootState.content?.removeEventListener('transitionend', handleTransitionEnd);
-			transitionTimeoutId = null;
-		}, _transition.duration + 100);
 	}
 
-	async function handlePointerAndKeyboardDragEnd() {
-		if (pointerId) rootState.content?.releasePointerCapture(pointerId);
+	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
+		if (target === rootState.content && propertyName === 'transform') handleSnapEnd();
+	}
+
+	function handleSnapEnd() {
 		rootState.pointerOrigin = null;
 		rootState.contentOrigin = null;
 		rootState.dragState = 'idle';
@@ -172,6 +171,7 @@
 	style:--sdd-transition-easing={_transition?.easing}
 	data-drag-state={rootState.dragState}
 	onpointerdown={handlePointerDown}
+	ontransitionend={handleTransitionEnd}
 >
 	{@render children?.()}
 </div>

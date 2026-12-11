@@ -58,6 +58,7 @@
 	});
 
 	const handleClick = () => {
+		rootState.dragState = 'snapping';
 		rootState.activeSnapPoint = null;
 		rootState.props.isOpen = false;
 	};

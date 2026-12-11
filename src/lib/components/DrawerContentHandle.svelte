@@ -18,6 +18,7 @@
 
 	const handleKeyUp = ({ key }: KeyboardEvent) => {
 		if (key === 'Enter' || key === ' ') {
+			rootState.dragState = 'snapping';
 			rootState.props.isOpen = !rootState.props.isOpen;
 		}
 	};
