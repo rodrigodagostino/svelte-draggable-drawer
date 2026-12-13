@@ -13,6 +13,7 @@
 		ref = $bindable(null),
 		range = { start: RANGE_START_DEFAULT, end: RANGE_END_DEFAULT },
 		snapPoints = [],
+		initialSnapPoint = undefined,
 		activeSnapPoint = $bindable(null),
 		isOpen = $bindable(false),
 		transition = undefined,
@@ -30,17 +31,27 @@
 	$effect.pre(() => {
 		const wasOpen = untrack(() => rootState.props.isOpen);
 		const isIdle = untrack(() => rootState.dragState === 'idle');
-		// Snap to the target point when `isOpen` is toggled from outside (e.g. by an external button).
-		if (isIdle && wasOpen !== undefined && wasOpen !== isOpen) rootState.dragState = 'snapping';
+		const sortedPoints = snapPoints.sort((a, b) => toPixels(a, 0) - toPixels(b, 0));
+		const initialPoint = wasOpen === undefined ? untrack(() => initialSnapPoint) : undefined;
+		const initialIndex = initialPoint === undefined ? -1 : sortedPoints.indexOf(initialPoint);
 
 		rootState.props = {
 			ref,
 			range,
-			snapPoints: snapPoints.sort((a, b) => toPixels(a, 0) - toPixels(b, 0)),
+			snapPoints: sortedPoints,
+			initialSnapPoint,
 			activeSnapPoint,
-			isOpen,
+			isOpen: isOpen || initialIndex !== -1,
 			transition: _transition,
 		};
+
+		if (initialIndex !== -1) {
+			rootState.activeSnapPoint = { index: initialIndex, value: sortedPoints[initialIndex] };
+		} else if (isIdle && wasOpen !== undefined && wasOpen !== isOpen) {
+			// External toggles move to the fully open or closed position.
+			rootState.activeSnapPoint = null;
+			rootState.dragState = 'snapping';
+		}
 	});
 
 	$effect(() => {

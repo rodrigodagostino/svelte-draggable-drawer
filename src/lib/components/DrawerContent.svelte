@@ -72,6 +72,7 @@
 	const styleTransform = $derived.by(() => {
 		void rootState.pointer;
 		void rootState.dragState;
+		void rootState.content;
 		void rootState.props.isOpen;
 		return untrack(() => getStyleTransform());
 	});
