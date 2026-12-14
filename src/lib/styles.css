@@ -40,5 +40,5 @@
 }
 
 .sdd-backdrop {
-	background-color: var(--sdd-black);
+	background-color: hsl(from var(--sdd-black) h s l / 0.5);
 }

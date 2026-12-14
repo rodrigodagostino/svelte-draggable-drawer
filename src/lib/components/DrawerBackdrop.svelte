@@ -22,7 +22,7 @@
 		const isDragging = rootState.dragState.startsWith('drag');
 		const snapPoint = isOpen && activeSnapPoint ? snapPoints?.[activeSnapPoint.index] : undefined;
 		if (isInitial && snapPoint !== undefined && snapPoint === rootState.props.initialSnapPoint)
-			return 0.5;
+			return 1;
 
 		if (isDragging || snapPoint !== undefined) {
 			const currentReveal =
@@ -43,14 +43,11 @@
 			const openReveal = Math.min(toPixels(fadeTarget, openLimit), openLimit);
 
 			const availableHeight = openReveal - rangeStart;
-			if (availableHeight <= 0) return currentReveal > rangeStart ? 0.5 : 0;
-			const handleOffset = clamp(currentReveal - rangeStart, 0, availableHeight);
-			const openProgress = handleOffset / availableHeight;
-
-			return clamp(openProgress / 2, 0, 0.5);
+			if (availableHeight <= 0) return currentReveal > rangeStart ? 1 : 0;
+			return clamp((currentReveal - rangeStart) / availableHeight, 0, 1);
 		}
 
-		return isOpen ? 0.5 : 0;
+		return isOpen ? 1 : 0;
 	}
 
 	function getStyleTransition() {
