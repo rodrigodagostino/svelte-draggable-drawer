@@ -24,6 +24,7 @@
 		{ text: 'With handle', path: '/with-handle' },
 		{ text: 'With snap points', path: '/with-snap-points' },
 		{ text: 'With initial snap point', path: '/with-initial-snap-point' },
+		{ text: 'With fade to snap point', path: '/with-fade-to-snap-point' },
 	];
 
 	const controls = $derived(
@@ -32,8 +33,8 @@
 			type:
 				key === 'gap' || key === 'delay'
 					? 'number'
-					: key === 'initialSnapPoint'
-						? 'text'
+					: key === 'initialSnapPoint' || key === 'fadeToSnapPoint'
+						? 'snap-point'
 						: key === 'range' || key === 'snapPoints'
 							? 'textarea'
 							: key === 'direction'
@@ -215,8 +216,17 @@
 							<td></td>
 							<td><label for={id}>{label}</label></td>
 							<td>
-								{#if type === 'text'}
-									<input {id} type="text" name={label} {value} oninput={handleFieldChange} />
+								{#if type === 'snap-point'}
+									<select
+										{id}
+										name={label}
+										bind:value={layoutState.props[label as 'initialSnapPoint' | 'fadeToSnapPoint']}
+									>
+										{#each layoutState.props.snapPoints as point (point)}
+											<option value={point}>{point}</option>
+										{/each}
+										<option value={undefined}>Range end</option>
+									</select>
 								{:else if type === 'number'}
 									<input
 										{id}

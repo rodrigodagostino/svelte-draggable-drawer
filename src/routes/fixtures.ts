@@ -5,5 +5,6 @@ export const defaultRootProps: RootProps = {
 	range: { start: RANGE_START_DEFAULT, end: RANGE_END_DEFAULT },
 	snapPoints: [],
 	initialSnapPoint: undefined,
+	fadeToSnapPoint: undefined,
 	isOpen: false,
 };
