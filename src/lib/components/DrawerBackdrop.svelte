@@ -3,7 +3,7 @@
 	import { RANGE_END_DEFAULT, RANGE_START_DEFAULT } from '$lib/constants/index.js';
 	import { getDrawerRootState } from '$lib/states/drawer.svelte.js';
 	import type { DrawerBackdropProps as BackdropProps } from '$lib/types/props.js';
-	import { clamp, toPixels } from '$lib/utils/index.js';
+	import { clamp, dispatch, toPixels } from '$lib/utils/index.js';
 
 	let { ref = $bindable(null), ...restProps }: BackdropProps & { class?: string } = $props();
 
@@ -72,6 +72,7 @@
 		rootState.dragState = 'snapping';
 		rootState.activeSnapPoint = null;
 		rootState.props.isOpen = false;
+		dispatch(ref!, 'drawersnapstart', { deviceType: 'pointer' });
 	};
 </script>
 

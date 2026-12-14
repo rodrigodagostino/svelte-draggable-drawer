@@ -1,4 +1,11 @@
 import type { Snippet } from 'svelte';
+import type {
+	DragStartEvent,
+	DragEvent,
+	ReleaseEvent,
+	SnapEvent,
+	DestroyedEvent,
+} from './events.js';
 
 export interface DrawerRootProps {
 	ref?: HTMLElement | null;
@@ -26,6 +33,16 @@ export interface DrawerRootProps {
 			| string;
 	};
 	children?: Snippet;
+	/** Callback fired when a pointer starts dragging the drawer. Default: `undefined`. */
+	ondragstart?: (event: DragStartEvent) => void;
+	/** Callback fired as the pointer moves the drawer. Default: `undefined`. */
+	ondrag?: (event: DragEvent) => void;
+	/** Callback fired when the pointer releases the drawer or the drag is canceled. Default: `undefined`. */
+	onrelease?: (event: ReleaseEvent) => void;
+	/** Callback fired when the drawer settles at a snap point or either end of the range. Default: `undefined`. */
+	onsnap?: (event: SnapEvent) => void;
+	/** Callback fired when the component is destroyed. Default: `undefined`. */
+	ondestroyed?: (event: DestroyedEvent) => void;
 }
 
 export interface DrawerContentProps {

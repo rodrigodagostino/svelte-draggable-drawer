@@ -10,4 +10,10 @@ declare global {
 	}
 }
 
+declare module 'svelte/elements' {
+	export interface HTMLAttributes {
+		ondrawersnapstart?: (event: CustomEvent<{ deviceType: 'pointer' | 'keyboard' }>) => void;
+	}
+}
+
 export {};

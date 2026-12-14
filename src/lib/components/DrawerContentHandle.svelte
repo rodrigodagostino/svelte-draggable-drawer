@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getDrawerRootState } from '$lib/states/drawer.svelte.js';
 	import type { DrawerContentHandleProps as ContentHandleProps } from '$lib/types/props.js';
+	import { dispatch } from '$lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -21,6 +22,7 @@
 			rootState.dragState = 'snapping';
 			rootState.activeSnapPoint = null;
 			rootState.props.isOpen = !rootState.props.isOpen;
+			dispatch(ref!, 'drawersnapstart', { deviceType: 'keyboard' });
 		}
 	};
 </script>

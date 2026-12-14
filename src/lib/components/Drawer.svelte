@@ -1,13 +1,19 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import {
 		RANGE_END_DEFAULT,
 		RANGE_START_DEFAULT,
 		SNAP_POINT_OFFSET,
 	} from '$lib/constants/index.js';
 	import { setDrawerRootState } from '$lib/states/index.js';
-	import type { DrawerRootProps } from '$lib/types/props.js';
-	import { isOrResidesInInteractiveElement, toPixels } from '$lib/utils/index.js';
+	import type { DrawerRootProps, SnapEvent } from '$lib/types/index.js';
+	import {
+		endPointerSession,
+		isActivePointer,
+		isOrResidesInInteractiveElement,
+		startPointerSession,
+		toPixels,
+	} from '$lib/utils/index.js';
 
 	let {
 		ref = $bindable(null),
@@ -18,11 +24,17 @@
 		fadeToSnapPoint = undefined,
 		isOpen = $bindable(false),
 		transition = undefined,
+		ondragstart,
+		ondrag,
+		onrelease,
+		onsnap,
+		ondestroyed,
 		children,
 		...restProps
 	}: DrawerRootProps & { class?: string } = $props();
 
 	const rootState = setDrawerRootState();
+	let finalizeSnap: (() => void) | null = null;
 
 	const _transition = $derived({
 		duration: transition?.duration ?? 400,
@@ -31,7 +43,7 @@
 
 	$effect.pre(() => {
 		const wasOpen = untrack(() => rootState.props.isOpen);
-		const isIdle = untrack(() => rootState.dragState === 'idle');
+		const isDragging = untrack(() => rootState.dragState.startsWith('drag'));
 		const sortedPoints = snapPoints.sort((a, b) => toPixels(a, 0) - toPixels(b, 0));
 		const initialPoint = wasOpen === undefined ? untrack(() => initialSnapPoint) : undefined;
 		const initialIndex = initialPoint === undefined ? -1 : sortedPoints.indexOf(initialPoint);
@@ -45,12 +57,19 @@
 			fadeToSnapPoint,
 			isOpen: isOpen || initialIndex !== -1,
 			transition: _transition,
+			ondragstart,
+			ondrag,
+			onrelease,
+			onsnap,
+			ondestroyed,
 		};
 
 		if (initialIndex !== -1) {
 			rootState.activeSnapPoint = { index: initialIndex, value: sortedPoints[initialIndex] };
-		} else if (isIdle && wasOpen !== undefined && wasOpen !== isOpen) {
+			isOpen = true;
+		} else if (!isDragging && wasOpen !== undefined && wasOpen !== isOpen) {
 			// External toggles move to the fully open or closed position.
+			finalizeSnap = () => handleSnapEnd('programmatic');
 			rootState.activeSnapPoint = null;
 			rootState.dragState = 'snapping';
 		}
@@ -58,7 +77,6 @@
 
 	$effect(() => {
 		activeSnapPoint = rootState.activeSnapPoint ?? null;
-		isOpen = rootState.props.isOpen || false;
 	});
 
 	// Ensure the snapping completes even if `transitionend` doesn’t fire (e.g. reduced motion,
@@ -67,19 +85,31 @@
 		if (rootState.dragState !== 'snapping') return;
 		// Restart when toggled again mid-snap.
 		void rootState.props.isOpen;
-		const timeoutId = setTimeout(handleSnapEnd, _transition.duration + 100);
+		const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+			? 0
+			: _transition.duration;
+		const timeoutId = setTimeout(() => finalizeSnap?.(), duration ? duration + 100 : 0);
 
 		return () => clearTimeout(timeoutId);
 	});
 
 	const classes = $derived(['sdd-root', restProps.class]);
+	let pointerSession: AbortController | null = null;
 	let pointerId: PointerEvent['pointerId'] | null = null;
+	let pointerMoveRafId: number | null = null;
+	let lastPointer = { x: 0, y: 0 };
+
+	onDestroy(() => {
+		pointerSession = endPointerSession(pointerSession);
+		if (pointerMoveRafId !== null) cancelAnimationFrame(pointerMoveRafId);
+		ondestroyed?.(null);
+	});
 
 	const START_THRESHOLD = 2 / 5;
 	const END_THRESHOLD = 2 / 5;
 
 	function handlePointerDown(e: PointerEvent) {
-		if (!rootState.content) return;
+		if (!rootState.content || pointerId !== null) return;
 
 		const target = e.target as HTMLElement;
 		const isOrResidesInContent = target.closest('.sdd-content');
@@ -106,6 +136,7 @@
 		if (isOrResidesInInteractiveElem && !isOrResidesInHandle) return;
 
 		const draggedElem = rootState.handle ?? rootState.content;
+		finalizeSnap = null;
 		pointerId = e.pointerId;
 		draggedElem.setPointerCapture(pointerId);
 		rootState.pointer = { x: e.clientX, y: e.clientY };
@@ -113,27 +144,37 @@
 		rootState.contentOrigin = rootState.content.getBoundingClientRect();
 		rootState.dragState = 'drag-starting';
 
-		draggedElem.addEventListener('pointermove', handlePointerMove);
-		draggedElem.addEventListener(
-			'pointerup',
-			() => {
-				draggedElem?.removeEventListener('pointermove', handlePointerMove);
-				handlePointerUp();
-			},
-			{ once: true }
-		);
+		pointerSession = startPointerSession(pointerSession);
+		const { signal } = pointerSession;
+		draggedElem.addEventListener('pointermove', handlePointerMove, { signal });
+		draggedElem.addEventListener('pointerup', handlePointerUp, { signal });
+		draggedElem.addEventListener('pointercancel', handlePointerUp, { signal });
+		draggedElem.addEventListener('lostpointercapture', handlePointerUp, { signal });
+
+		ondragstart?.({
+			deviceType: 'pointer',
+			root: ref!,
+			content: rootState.content!,
+			activeSnapPoint: rootState.activeSnapPoint && { ...rootState.activeSnapPoint },
+			isOpen: rootState.props.isOpen ?? false,
+		});
 	}
 
-	async function handlePointerMove({ clientX, clientY }: PointerEvent) {
-		if (!rootState.content || !rootState.pointerOrigin) return;
+	function handlePointerMove(e: PointerEvent) {
+		if (!isActivePointer(e, pointerId)) return;
+
+		lastPointer = { x: e.clientX, y: e.clientY };
+		if (pointerMoveRafId === null) pointerMoveRafId = requestAnimationFrame(updateDrag);
+	}
+
+	function updateDrag() {
+		pointerMoveRafId = null;
+		if (!rootState.content || !rootState.pointerOrigin || !rootState.contentOrigin) return;
 
 		rootState.dragState = 'dragging';
-
-		rootState.pointer = { x: clientX, y: clientY };
-		const draggedTop =
-			rootState.handle?.getBoundingClientRect()?.top ??
-			rootState.content?.getBoundingClientRect()?.top ??
-			clientY;
+		rootState.pointer = lastPointer;
+		// Use the current pointer position before the content transform has rendered.
+		const draggedTop = rootState.contentOrigin.y + lastPointer.y - rootState.pointerOrigin.y;
 		const visibleHeight = window.innerHeight - draggedTop;
 		const snapPoints = rootState.props.snapPoints ?? [];
 		const snapPointsInPx = (snapPoints ?? []).map((point) => toPixels(point, 0));
@@ -157,26 +198,65 @@
 				rootState.pointerOrigin.y > window.innerHeight / 2 ? START_THRESHOLD : END_THRESHOLD;
 			rootState.props.isOpen = draggedTop < window.innerHeight * threshold;
 		}
+
+		if (isOpen !== rootState.props.isOpen) isOpen = rootState.props.isOpen;
+		ondrag?.({
+			deviceType: 'pointer',
+			root: ref!,
+			content: rootState.content!,
+			activeSnapPoint: rootState.activeSnapPoint && { ...rootState.activeSnapPoint },
+			isOpen: rootState.props.isOpen ?? false,
+		});
 	}
 
-	function handlePointerUp() {
-		if (!rootState.pointerOrigin || !rootState.content) return;
+	function handlePointerUp(e: PointerEvent) {
+		if (!isActivePointer(e, pointerId)) return;
+		pointerSession = endPointerSession(pointerSession);
+		pointerId = null;
+		if (pointerMoveRafId !== null) {
+			cancelAnimationFrame(pointerMoveRafId);
+			updateDrag();
+		}
 
+		finalizeSnap = () => handleSnapEnd('pointer');
 		rootState.dragState = 'snapping';
+		onrelease?.({
+			deviceType: 'pointer',
+			root: ref!,
+			content: rootState.content!,
+			activeSnapPoint: rootState.activeSnapPoint && { ...rootState.activeSnapPoint },
+			isOpen: rootState.props.isOpen ?? false,
+			isCanceled: e.type === 'pointercancel',
+		});
 	}
 
 	function handleTransitionEnd({ target, propertyName }: TransitionEvent) {
-		if (target === rootState.content && propertyName === 'transform') handleSnapEnd();
+		if (target === rootState.content && propertyName === 'transform') finalizeSnap?.();
 	}
 
-	function handleSnapEnd() {
+	function handleSnapEnd(deviceType: SnapEvent['deviceType']) {
+		if (rootState.dragState !== 'snapping') return;
+
+		finalizeSnap = null;
 		rootState.pointerOrigin = null;
 		rootState.contentOrigin = null;
 		rootState.dragState = 'idle';
+
+		if (!rootState.content) return;
+
+		const { content, activeSnapPoint } = rootState;
+		onsnap?.({
+			deviceType,
+			root: ref!,
+			content,
+			activeSnapPoint: activeSnapPoint && { ...activeSnapPoint },
+			isOpen: rootState.props.isOpen ?? false,
+		});
 	}
 </script>
 
 <div
+	bind:this={ref}
 	class={classes}
 	style:--sdd-transition-duration={typeof _transition?.duration === 'number'
 		? `${_transition.duration}ms`
@@ -184,6 +264,11 @@
 	style:--sdd-transition-easing={_transition?.easing}
 	data-drag-state={rootState.dragState}
 	onpointerdown={handlePointerDown}
+	ondrawersnapstart={({ target, detail }) => {
+		if (!(target instanceof Element) || target.closest('.sdd-root') !== ref) return;
+		finalizeSnap = () => handleSnapEnd(detail.deviceType);
+		isOpen = rootState.props.isOpen ?? false;
+	}}
 	ontransitionend={handleTransitionEnd}
 >
 	{@render children?.()}
