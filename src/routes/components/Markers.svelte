@@ -56,6 +56,7 @@
 				style:transform={getMarkerTextTransform(snapPointInPx, 'snap-point')}
 			>
 				snap point {index}: {snapPoint}
+				{layoutState.props.initialSnapPoint === snapPoint ? '(initial)' : ''}
 			</span>
 		</div>
 	{/each}

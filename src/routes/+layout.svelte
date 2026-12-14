@@ -23,6 +23,7 @@
 		{ text: 'Basic', path: '/' },
 		{ text: 'With handle', path: '/with-handle' },
 		{ text: 'With snap points', path: '/with-snap-points' },
+		{ text: 'With initial snap point', path: '/with-initial-snap-point' },
 	];
 
 	const controls = $derived(
@@ -31,11 +32,13 @@
 			type:
 				key === 'gap' || key === 'delay'
 					? 'number'
-					: key === 'range' || key === 'snapPoints'
-						? 'textarea'
-						: key === 'direction'
-							? 'select'
-							: 'checkbox',
+					: key === 'initialSnapPoint'
+						? 'text'
+						: key === 'range' || key === 'snapPoints'
+							? 'textarea'
+							: key === 'direction'
+								? 'select'
+								: 'checkbox',
 			id: toKebabCase(key),
 			...(key === 'gap' || key === 'transitionDuration' ? { min: 0 } : {}),
 			...(key === 'direction' ? { options: ['vertical', 'horizontal'] } : {}),
@@ -212,7 +215,9 @@
 							<td></td>
 							<td><label for={id}>{label}</label></td>
 							<td>
-								{#if type === 'number'}
+								{#if type === 'text'}
+									<input {id} type="text" name={label} {value} oninput={handleFieldChange} />
+								{:else if type === 'number'}
 									<input
 										{id}
 										type="number"
