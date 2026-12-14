@@ -15,6 +15,7 @@
 		snapPoints = [],
 		initialSnapPoint = undefined,
 		activeSnapPoint = $bindable(null),
+		fadeToSnapPoint = undefined,
 		isOpen = $bindable(false),
 		transition = undefined,
 		children,
@@ -41,6 +42,7 @@
 			snapPoints: sortedPoints,
 			initialSnapPoint,
 			activeSnapPoint,
+			fadeToSnapPoint,
 			isOpen: isOpen || initialIndex !== -1,
 			transition: _transition,
 		};

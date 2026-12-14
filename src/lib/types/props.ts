@@ -6,6 +6,8 @@ export interface DrawerRootProps {
 	snapPoints?: (string | number)[];
 	/** On mount, opens the drawer at this value if it matches a point in `snapPoints`, regardless of `isOpen`. Later changes are ignored. Reopening via `isOpen` or the keyboard opens the drawer fully. Default: `undefined`. */
 	initialSnapPoint?: string | number;
+	/** Value in `snapPoints` where the backdrop reaches maximum opacity. A valid `initialSnapPoint` takes precedence only on first render. Default: smallest snap point or range end. */
+	fadeToSnapPoint?: string | number;
 	activeSnapPoint?: { index: number; value: string | number } | null;
 	isOpen?: boolean;
 	/** Controls the slide animation played when the drawer sits on a range or a snap point. Omitted fields fall back to their defaults. */
