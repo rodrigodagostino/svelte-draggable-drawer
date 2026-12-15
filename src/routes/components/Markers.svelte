@@ -59,6 +59,12 @@
 			>
 				snap point {index}: {snapPoint}
 				{layoutState.props.initialSnapPoint === snapPoint ? '(initial)' : ''}
+				{layoutState.props.fadeToSnapPoint === snapPoint ||
+				(index === 0 &&
+					!!layoutState.props.snapPoints?.length &&
+					!layoutState.props.fadeToSnapPoint)
+					? '(fade)'
+					: ''}
 			</span>
 		</div>
 	{/each}
@@ -78,6 +84,7 @@
 	>
 		<span class="marker__text" style:transform={getMarkerTextTransform(rangeEnd, 'range-end')}>
 			range end: {rangeEnd}
+			{!layoutState.props.snapPoints?.length && !layoutState.props.fadeToSnapPoint ? '(fade)' : ''}
 		</span>
 	</div>
 </div>
