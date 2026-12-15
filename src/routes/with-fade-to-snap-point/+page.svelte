@@ -1,27 +1,19 @@
 <script lang="ts">
 	import { Drawer } from '$lib/index.js';
 	import DummyContent from '../components/DummyContent.svelte';
-	import { defaultRootProps } from '../fixtures.js';
-	import layoutState from '../states.svelte.js';
+	import { getLayoutState } from '../states.svelte.js';
 	import '$lib/styles.css';
 
-	layoutState.props = {
-		...defaultRootProps,
-		range: { start: 80, end: 48 },
-		snapPoints: [228, 592],
-		fadeToSnapPoint: 592,
-	};
-
-	let isOpen = $derived<Drawer.RootProps['isOpen']>(layoutState.props.isOpen);
+	const layoutState = getLayoutState();
 </script>
 
 <svelte:head>
 	<title>With fade to snap point — Svelte Draggable Drawer</title>
 </svelte:head>
 
-<DummyContent type="landing" bind:isOpen />
+<DummyContent type="landing" bind:isOpen={layoutState.props.isOpen} />
 
-<Drawer.Root {...layoutState.props} bind:isOpen>
+<Drawer.Root {...layoutState.props} bind:isOpen={layoutState.props.isOpen}>
 	<Drawer.Content>
 		<DummyContent type="drawer-extended" />
 	</Drawer.Content>

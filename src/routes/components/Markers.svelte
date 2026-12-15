@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { fade } from 'svelte/transition';
-	import layoutState from '../states.svelte.js';
+	import { getLayoutState } from '../states.svelte.js';
 	import { toPixels } from '$lib/utils/index.js';
 	import {
 		RANGE_END_DEFAULT,
 		RANGE_START_DEFAULT,
 		SNAP_POINT_OFFSET,
 	} from '$lib/constants/index.js';
+
+	const layoutState = getLayoutState();
 
 	const rangeStart = $derived(toPixels(layoutState.props.range?.start, RANGE_START_DEFAULT));
 	const rangeEnd = $derived(toPixels(layoutState.props.range?.end, RANGE_END_DEFAULT));

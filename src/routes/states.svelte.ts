@@ -1,5 +1,12 @@
+import { createContext } from 'svelte';
+import type { DrawerRootProps } from '$lib/types/index.js';
 import { defaultRootProps } from './fixtures.js';
 
-const layoutState = $state({ props: defaultRootProps });
+export const [getLayoutState, setLayoutState] = createContext<{
+	readonly props: DrawerRootProps;
+}>();
 
-export default layoutState;
+export function createDrawerProps(overrides?: DrawerRootProps) {
+	const props = $state({ ...defaultRootProps, ...overrides });
+	return props;
+}

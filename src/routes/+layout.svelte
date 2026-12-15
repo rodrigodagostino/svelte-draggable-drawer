@@ -2,7 +2,7 @@
 	import { version } from '$app/environment';
 	import { page } from '$app/state';
 	import Markers from './components/Markers.svelte';
-	import layoutState from './states.svelte.js';
+	import { createDrawerProps, setLayoutState } from './states.svelte.js';
 	import { toKebabCase } from './utils.js';
 	import type { DrawerRootProps as RootProps } from '$lib/types/props.js';
 	import '@fontsource/rubik/400.css';
@@ -19,6 +19,14 @@
 	let isControlsExpanded = $state(false);
 	let isMarkersVisible = $state(false);
 
+	const drawerProps = $derived(createDrawerProps(page.data.drawerProps));
+
+	setLayoutState({
+		get props() {
+			return drawerProps;
+		},
+	});
+
 	const links = [
 		{ text: 'Basic', path: '/' },
 		{ text: 'With handle', path: '/with-handle' },
@@ -28,7 +36,7 @@
 	];
 
 	const controls = $derived(
-		Object.entries(layoutState.props).map(([key, value]) => ({
+		Object.entries(drawerProps).map(([key, value]) => ({
 			label: key,
 			type:
 				key === 'gap' || key === 'delay'
@@ -50,7 +58,7 @@
 	function handleFieldChange(e: Event) {
 		const target = e.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 		const { type, name, value } = target;
-		layoutState.props[name as keyof RootProps] =
+		drawerProps[name as keyof RootProps] =
 			type === 'checkbox'
 				? (target as HTMLInputElement).checked
 				: type === 'number'
@@ -220,9 +228,9 @@
 									<select
 										{id}
 										name={label}
-										bind:value={layoutState.props[label as 'initialSnapPoint' | 'fadeToSnapPoint']}
+										bind:value={drawerProps[label as 'initialSnapPoint' | 'fadeToSnapPoint']}
 									>
-										{#each layoutState.props.snapPoints as point (point)}
+										{#each drawerProps.snapPoints as point (point)}
 											<option value={point}>{point}</option>
 										{/each}
 										<option value={undefined}>Range end</option>
@@ -257,7 +265,7 @@
 										{id}
 										type="checkbox"
 										name={label}
-										checked={value}
+										checked={value === true}
 										onchange={handleFieldChange}
 									/>
 								{/if}
