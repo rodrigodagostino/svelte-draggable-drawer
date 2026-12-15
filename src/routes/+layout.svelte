@@ -30,9 +30,9 @@
 	const links = [
 		{ text: 'Basic', path: '/' },
 		{ text: 'With handle', path: '/with-handle' },
-		{ text: 'With snap points', path: '/with-snap-points' },
-		{ text: 'With initial snap point', path: '/with-initial-snap-point' },
-		{ text: 'With fade to snap point', path: '/with-fade-to-snap-point' },
+		{ text: 'Snap points', path: '/snap-points' },
+		{ text: 'Initial snap point', path: '/initial-snap-point' },
+		{ text: 'Fade to snap point', path: '/fade-to-snap-point' },
 	];
 
 	const controls = $derived(

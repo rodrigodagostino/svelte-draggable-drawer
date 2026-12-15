@@ -8,7 +8,7 @@
 </script>
 
 <svelte:head>
-	<title>With fade to snap point — Svelte Draggable Drawer</title>
+	<title>Initial snap point — Svelte Draggable Drawer</title>
 </svelte:head>
 
 <DummyContent type="landing" bind:isOpen={layoutState.props.isOpen} />
