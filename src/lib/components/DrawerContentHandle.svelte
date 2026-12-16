@@ -22,7 +22,7 @@
 			rootState.dragState = 'snapping';
 			rootState.activeSnapPoint = null;
 			rootState.props.isOpen = !rootState.props.isOpen;
-			dispatch(ref!, 'drawersnapstart', { deviceType: 'keyboard' });
+			dispatch(ref!, 'snapstart', { deviceType: 'keyboard' });
 		}
 	};
 </script>

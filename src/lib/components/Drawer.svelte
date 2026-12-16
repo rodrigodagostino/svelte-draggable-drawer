@@ -264,7 +264,7 @@
 	style:--sdd-transition-easing={_transition?.easing}
 	data-drag-state={rootState.dragState}
 	onpointerdown={handlePointerDown}
-	ondrawersnapstart={({ target, detail }) => {
+	onsnapstart={({ target, detail }) => {
 		if (!(target instanceof Element) || target.closest('.sdd-root') !== ref) return;
 		finalizeSnap = () => handleSnapEnd(detail.deviceType);
 		isOpen = rootState.props.isOpen ?? false;

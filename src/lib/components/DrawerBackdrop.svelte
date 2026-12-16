@@ -72,7 +72,7 @@
 		rootState.dragState = 'snapping';
 		rootState.activeSnapPoint = null;
 		rootState.props.isOpen = false;
-		dispatch(ref!, 'drawersnapstart', { deviceType: 'pointer' });
+		dispatch(ref!, 'snapstart', { deviceType: 'pointer' });
 	};
 </script>
 
